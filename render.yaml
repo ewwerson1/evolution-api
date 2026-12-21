@@ -1,9 +1,10 @@
+
 # yaml-language-server: $schema=https://render.com/schema/render.yaml.json
 #
-# Evolution API wrapper. This repo does not contain the app.
-# The service builds from evolution-foundation/evolution-api main, so an upstream
-# push redeploys it. Blueprint changes live here.
-# Upstream: https://github.com/evolution-foundation/evolution-api
+# Evolution API — Studio S
+# Banco de dados externo: Neon PostgreSQL
+# Região: Ohio
+# Hospedagem: Render Free
 
 previews:
   generation: off
@@ -20,87 +21,70 @@ projects:
             branch: main
             dockerfilePath: ./Dockerfile
             dockerContext: .
-            plan: starter
+
+            # Plano gratuito para testes.
+            plan: free
             region: ohio
-            # One WhatsApp session can only have one live socket. Keep a single
-            # instance; the disk also makes deploys stop-then-start, so the old
-            # and new containers never connect to WhatsApp at the same time.
+
             numInstances: 1
             healthCheckPath: /
-            disk:
-              # Default mode: Baileys signal keys live here. Creds are in Postgres.
-              # Key Value mode: keys move to Redis, but keep this disk. Without
-              # it, deploys overlap and two containers share one session.
-              name: evolution-instances
-              mountPath: /evolution/instances
-              sizeGB: 1
+
             envVars:
-              # The app reads SERVER_PORT. PORT tells Render where to route.
+              # Porta utilizada pela Evolution API.
               - key: PORT
                 value: "8080"
+
               - key: SERVER_PORT
                 value: "8080"
+
               - key: SERVER_TYPE
                 value: http
+
               - key: SERVER_URL
                 fromService:
                   name: evolution-api
                   type: web
                   envVarKey: RENDER_EXTERNAL_URL
+
+              # Chave de autenticação gerada automaticamente.
               - key: AUTHENTICATION_API_KEY
                 generateValue: true
+
+              # PostgreSQL externo do Neon.
               - key: DATABASE_PROVIDER
                 value: postgresql
+
               - key: DATABASE_CONNECTION_URI
-                fromDatabase:
-                  name: evolution-db
-                  property: connectionString
+                sync: false
+
               - key: DATABASE_CONNECTION_CLIENT_NAME
-                value: evolution_render
-              # Session key storage. Default: disk, no Key Value.
-              # To use Key Value instead, before the first deploy:
-              #   1. Set CACHE_REDIS_ENABLED to "true" and CACHE_LOCAL_ENABLED to "false".
-              #   2. Uncomment CACHE_REDIS_URI below and the evolution-kv service at the end.
-              # Switching an existing deploy means re-pairing every number.
+                value: evolution_neon
+
+              # Armazenamento local de sessão.
               - key: CACHE_REDIS_ENABLED
                 value: "false"
+
               - key: CACHE_LOCAL_ENABLED
                 value: "true"
-              # Creds stay in Postgres in both modes.
+
               - key: CACHE_REDIS_SAVE_INSTANCES
                 value: "false"
-              # - key: CACHE_REDIS_URI
-              #   fromService:
-              #     name: evolution-kv
-              #     type: keyvalue
-              #     property: connectionString
+
+              # Telemetria.
               - key: TELEMETRY_ENABLED
                 value: "false"
+
+              # Logs.
               - key: LOG_LEVEL
                 value: ERROR,WARN,INFO,LOG
+
+              # Preserva instâncias ao reiniciar.
               - key: DEL_INSTANCE
                 value: "false"
+
+              # Idioma e fuso horário.
               - key: TZ
-                value: UTC
+                value: America/Recife
+
               - key: LANGUAGE
-                value: en
-
-          # Optional Key Value for session keys and cache. Paid plan only: the
-          # free plan has no persistence, and a restart would log out every number.
-          # noeviction keeps Redis from dropping session keys under memory pressure.
-          # - type: keyvalue
-          #   name: evolution-kv
-          #   plan: starter
-          #   region: oregon
-          #   maxmemoryPolicy: noeviction
-          #   ipAllowList: []
-
-        databases:
-          - name: evolution-db
-            databaseName: evolution
-            user: evolution
-            plan: basic-256mb
-            region: oregon
-            postgresMajorVersion: "16"
-            # Internal connections only.
-            ipAllowList: []
+                value: pt-BR
