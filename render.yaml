@@ -21,7 +21,7 @@ projects:
             dockerfilePath: ./Dockerfile
             dockerContext: .
             plan: starter
-            region: oregon
+            region: ohio
             # One WhatsApp session can only have one live socket. Keep a single
             # instance; the disk also makes deploys stop-then-start, so the old
             # and new containers never connect to WhatsApp at the same time.
